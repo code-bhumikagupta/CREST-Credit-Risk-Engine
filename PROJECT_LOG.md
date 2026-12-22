@@ -111,3 +111,205 @@ No records were deleted or modified during this investigation.
 - Review feature availability at loan origination.
 - Create a reproducible processed dataset.
 - Establish chronological training, validation, and test splits.
+
+# Day 3 - Target Definition, Feature Policy and Evaluation Design
+Date: 2026-12-22
+
+### Prediction Point
+- Defined the prediction point as loan origination, after finalized loan terms.
+- This means CREST should use only information available at that point.
+- Separated two planned model variants:
+  - Model A (underwriting-aware): includes grade and int_rate.
+  - Model B (borrower-risk-only): excludes grade and int_rate.
+- Deferred sub_grade for the initial modelling version.
+- issue_d is reserved for chronological splitting, not model prediction.
+- Post-origination repayment, recovery, hardship and settlement information is excluded from predictors.
+
+### Feature Leakage Audit
+- Audited all 151 dataset columns.
+- Classified 22 fields as initial candidate predictors.
+- Classified 49 fields as excluded.
+- Marked 80 fields for further review.
+- Confirmed that no fields were left unclassified.
+- Candidate features remain subject to final availability and quality checks.
+
+### Missingness and Reporting-Era Investigation
+- Identified 11 features with strong reporting-era missingness.
+- These features are excluded from the all-years baseline because their availability changes substantially across years.
+- Investigated il_util and mths_since_last_record and excluded them from the initial baseline.
+- Reviewed missingness patterns in other features rather than automatically replacing missing values with zero.
+- Found that missingness can represent different things, including reporting changes and potentially meaningful borrower information.
+
+### DTI Negative Sentinel Investigation
+- Investigated both records with dti = -1.
+- Both records were Fully Paid.
+- Decision: preserve both records, treat dti = -1 as missing in the processed dataset, and create dti_is_negative_sentinel.
+- Together with the earlier dti = 999 investigation, the planned processed-data indicators are:
+  - dti_is_999
+  - dti_is_negative_sentinel
+- The raw dataset remains unchanged.
+- These interpretations remain provisional because authoritative documentation for the special values is unavailable.
+
+### Outcome Timeline and Maturity Investigation
+- Investigated issue_d, last_pymnt_d and last_credit_pull_d.
+- Established that the available dates do not reliably identify the exact default event date or observation/censoring date.
+- Therefore, the initial model must be described as a historical resolved-loan outcome classifier, not a fixed-horizon or calibrated 12-month PD model.
+- Separated credit-policy exception statuses from unresolved loan statuses.
+- Fully Paid is assigned target 0.
+- Charged Off is assigned target 1.
+- Credit-policy exceptions, Current, Late, In Grace Period, Default and missing-status records are excluded from the initial modelling cohort.
+- The 40 Default records remain excluded pending a defensible target definition.
+- Identified resolved-loan selection bias: recent and longer-term loans may be less likely to have reached a final outcome.
+
+### Initial Chronological Evaluation Design
+- Audited a proposed chronological split using issue year:
+  - Training: 2007-2011.
+  - Validation: 2012.
+  - Testing: 2013.
+- Proposed split results:
+  - Training: 39,786 loans; 5,670 Charged Off; 14.25% historical Charged Off rate.
+  - Validation: 53,367 loans; 8,644 Charged Off; 16.20% historical Charged Off rate.
+  - Testing: 134,804 loans; 21,024 Charged Off; 15.60% historical Charged Off rate.
+- The 2013 cohort is nearly mature according to the maturity audit.
+- These rates describe the selected resolved-loan cohort and are not calibrated 12-month PD estimates.
+- issue_d is used for assigning periods, not as a predictor.
+- The split is an initial design and will be reassessed if modelling reveals material issues.
+
+### Documentation and Scripts
+- Created docs/FEATURE_POLICY.md to record target, prediction point, feature decisions, exclusions, data limitations and evaluation design.
+- Created additional audit scripts:
+  - src/additional_feature_audit.py
+  - src/chronological_split_audit.py
+  - src/corrected_maturity_audit.py
+  - src/dti_negative_investigation.py
+  - src/feature_leakage_audit.py
+  - src/feature_missingness_by_year.py
+  - src/missingness_semantics_audit.py
+  - src/missingness_target_audit.py
+  - src/outcome_maturity_audit.py
+  - src/outcome_timeline_analysis.py
+  - src/proposed_split_audit.py
+  - src/unresolved_status_audit.py
+  - src/within_year_missingness_audit.py
+
+### Day 3 Completion Notes
+- Completed initial target and prediction-point policy.
+- Completed feature leakage, missingness, special-value and outcome-maturity investigations.
+- Documented the initial chronological evaluation design.
+- Raw LendingClub data remains unchanged.
+- A reproducible processed modelling dataset has not yet been created.
+- No machine learning model has been trained yet.
+- The initial model must not be presented as a calibrated 12-month PD model.
+- CREST remains an educational and research prototype, not a production or regulatory-certified credit-risk system.
+
+## Updated Next Steps
+- Review and finalize the feature policy.
+- Build a reproducible processed dataset from the raw data.
+- Apply the documented target, feature and special-value rules.
+- Validate the processed dataset and its chronological split.
+- Train and evaluate the initial PD classification models.
+- Investigate probability calibration and fixed-horizon PD limitations before making PD claims.
+- Develop LGD and EAD estimation and Expected Credit Loss calculations.
+- Add macroeconomic scenarios and stress testing.
+- Add explainability, database storage and the Streamlit dashboard.
+
+# Day 3 - Target Definition, Feature Policy and Evaluation Design
+Date: 2026-12-22
+
+### Prediction Point
+- Defined the prediction point as loan origination, after finalized loan terms.
+- This means CREST should use only information available at that point.
+- Separated two planned model variants:
+  - Model A (underwriting-aware): includes grade and int_rate.
+  - Model B (borrower-risk-only): excludes grade and int_rate.
+- Deferred sub_grade for the initial modelling version.
+- issue_d is reserved for chronological splitting, not model prediction.
+- Post-origination repayment, recovery, hardship and settlement information is excluded from predictors.
+
+### Feature Leakage Audit
+- Audited all 151 dataset columns.
+- Classified 22 fields as initial candidate predictors.
+- Classified 49 fields as excluded.
+- Marked 80 fields for further review.
+- Confirmed that no fields were left unclassified.
+- Candidate features remain subject to final availability and quality checks.
+
+### Missingness and Reporting-Era Investigation
+- Identified 11 features with strong reporting-era missingness.
+- These features are excluded from the all-years baseline because their availability changes substantially across years.
+- Investigated il_util and mths_since_last_record and excluded them from the initial baseline.
+- Reviewed missingness patterns in other features rather than automatically replacing missing values with zero.
+- Found that missingness can represent different things, including reporting changes and potentially meaningful borrower information.
+
+### DTI Negative Sentinel Investigation
+- Investigated both records with dti = -1.
+- Both records were Fully Paid.
+- Decision: preserve both records, treat dti = -1 as missing in the processed dataset, and create dti_is_negative_sentinel.
+- Together with the earlier dti = 999 investigation, the planned processed-data indicators are:
+  - dti_is_999
+  - dti_is_negative_sentinel
+- The raw dataset remains unchanged.
+- These interpretations remain provisional because authoritative documentation for the special values is unavailable.
+
+### Outcome Timeline and Maturity Investigation
+- Investigated issue_d, last_pymnt_d and last_credit_pull_d.
+- Established that the available dates do not reliably identify the exact default event date or observation/censoring date.
+- Therefore, the initial model must be described as a historical resolved-loan outcome classifier, not a fixed-horizon or calibrated 12-month PD model.
+- Separated credit-policy exception statuses from unresolved loan statuses.
+- Fully Paid is assigned target 0.
+- Charged Off is assigned target 1.
+- Credit-policy exceptions, Current, Late, In Grace Period, Default and missing-status records are excluded from the initial modelling cohort.
+- The 40 Default records remain excluded pending a defensible target definition.
+- Identified resolved-loan selection bias: recent and longer-term loans may be less likely to have reached a final outcome.
+
+### Initial Chronological Evaluation Design
+- Audited a proposed chronological split using issue year:
+  - Training: 2007-2011.
+  - Validation: 2012.
+  - Testing: 2013.
+- Proposed split results:
+  - Training: 39,786 loans; 5,670 Charged Off; 14.25% historical Charged Off rate.
+  - Validation: 53,367 loans; 8,644 Charged Off; 16.20% historical Charged Off rate.
+  - Testing: 134,804 loans; 21,024 Charged Off; 15.60% historical Charged Off rate.
+- The 2013 cohort is nearly mature according to the maturity audit.
+- These rates describe the selected resolved-loan cohort and are not calibrated 12-month PD estimates.
+- issue_d is used for assigning periods, not as a predictor.
+- The split is an initial design and will be reassessed if modelling reveals material issues.
+
+### Documentation and Scripts
+- Created docs/FEATURE_POLICY.md to record target, prediction point, feature decisions, exclusions, data limitations and evaluation design.
+- Created additional audit scripts:
+  - src/additional_feature_audit.py
+  - src/chronological_split_audit.py
+  - src/corrected_maturity_audit.py
+  - src/dti_negative_investigation.py
+  - src/feature_leakage_audit.py
+  - src/feature_missingness_by_year.py
+  - src/missingness_semantics_audit.py
+  - src/missingness_target_audit.py
+  - src/outcome_maturity_audit.py
+  - src/outcome_timeline_analysis.py
+  - src/proposed_split_audit.py
+  - src/unresolved_status_audit.py
+  - src/within_year_missingness_audit.py
+
+### Day 3 Completion Notes
+- Completed initial target and prediction-point policy.
+- Completed feature leakage, missingness, special-value and outcome-maturity investigations.
+- Documented the initial chronological evaluation design.
+- Raw LendingClub data remains unchanged.
+- A reproducible processed modelling dataset has not yet been created.
+- No machine learning model has been trained yet.
+- The initial model must not be presented as a calibrated 12-month PD model.
+- CREST remains an educational and research prototype, not a production or regulatory-certified credit-risk system.
+
+## Updated Next Steps
+- Review and finalize the feature policy.
+- Build a reproducible processed dataset from the raw data.
+- Apply the documented target, feature and special-value rules.
+- Validate the processed dataset and its chronological split.
+- Train and evaluate the initial PD classification models.
+- Investigate probability calibration and fixed-horizon PD limitations before making PD claims.
+- Develop LGD and EAD estimation and Expected Credit Loss calculations.
+- Add macroeconomic scenarios and stress testing.
+- Add explainability, database storage and the Streamlit dashboard.
