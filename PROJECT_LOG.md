@@ -313,3 +313,80 @@ Date: 2026-12-22
 - Develop LGD and EAD estimation and Expected Credit Loss calculations.
 - Add macroeconomic scenarios and stress testing.
 - Add explainability, database storage and the Streamlit dashboard.
+
+# Day 4 — Reproducible Dataset Preparation
+
+**Date:** 24 December 2026
+
+### Objective
+Create and validate a reproducible modelling dataset using the documented feature, target, data-quality and chronological evaluation policies.
+
+### Implementation
+- Created `src/prepare_dataset.py`.
+- Read the raw LendingClub CSV in chunks of 100,000 records to manage memory.
+- Loaded only the required columns instead of all 151 original columns.
+- Preserved the original raw dataset unchanged.
+- Retained only Fully Paid and Charged Off loans.
+- Created binary target:
+  - Fully Paid = 0
+  - Charged Off = 1
+- Parsed `issue_d` and extracted `issue_year`.
+- Assigned chronological evaluation categories:
+  - Train: 2007–2011
+  - Validation: 2012
+  - Test: 2013
+  - Out of primary evaluation: 2014–2018
+- Converted DTI values of 999 and -1 to missing values.
+- Created `dti_is_999` and `dti_is_negative_sentinel` indicators.
+- Preserved missing values for future preprocessing rather than performing premature imputation.
+
+### Processed Dataset
+- Output: `data/processed/crest_modeling_dataset.csv`
+- Total eligible records: 1,345,310
+- Fully Paid: 1,076,751
+- Charged Off: 268,559
+- Historical Charged Off fraction: 19.96%
+- Total columns: 30
+  - 22 candidate predictors
+  - 6 identifier, target and evaluation metadata columns
+  - 2 DTI special-value indicators
+
+### Evaluation Split Counts
+- Train: 39,786
+- Validation: 53,367
+- Test: 134,804
+- Out of primary evaluation: 1,117,353
+
+### Data Validation
+- Processed row count matches the eligible cohort from previous audits.
+- All loan IDs are unique.
+- No duplicate loan IDs found.
+- Target mapping errors: 0.
+- DTI = 999 indicators: 38.
+- DTI = -1 indicators: 2.
+- Remaining DTI sentinel values: 0.
+- All four evaluation split counts match the previous split audit.
+- All 30 expected columns are present.
+- Processed CSV is excluded from Git through `.gitignore`.
+
+### Important Limitations
+- The modelling cohort contains only resolved Fully Paid and Charged Off loans.
+- The historical Charged Off fraction is not a calibrated 12-month PD.
+- The 2014–2018 records are retained for potential exploratory work but excluded from primary evaluation.
+- Missing-value imputation and categorical encoding have not yet been performed.
+- No machine learning model has been trained yet.
+
+### Day 4 Completion
+- Completed reproducible dataset preparation.
+- Completed initial integrity and target validation.
+- Raw data remains unchanged.
+- Processed data remains local and excluded from Git.
+
+### Next Steps
+- Review missingness and data types in the processed dataset.
+- Build preprocessing pipelines fitted on training data only.
+- Handle missing numerical and categorical values.
+- Encode categorical features.
+- Train baseline and gradient-boosting PD classification models.
+- Evaluate model performance and probability calibration.
+
