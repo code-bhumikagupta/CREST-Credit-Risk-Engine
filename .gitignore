@@ -41,3 +41,9 @@ models/*.model
 .DS_Store
 Thumbs.db
 .idea/
+
+# Generated model artifacts and evaluation outputs
+models/
+
+# Generated model artifacts and evaluation outputs
+models/
