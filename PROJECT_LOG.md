@@ -390,3 +390,156 @@ Create and validate a reproducible modelling dataset using the documented featur
 - Train baseline and gradient-boosting PD classification models.
 - Evaluate model performance and probability calibration.
 
+
+---
+
+# Day 5 — PD Model Training (2026-12-26)
+
+### Training Data Audit
+- Audited missing values and categorical values in the training cohort.
+- Training records: 39,786.
+- Missing emp_length: 1,078 (2.71%).
+- Missing revol_util: 50 (0.13%).
+- Excluded application_type because it had only one training category: Individual.
+
+### Preprocessing
+- Built preprocessing pipelines using scikit-learn.
+- Numerical missing values: median imputation.
+- Categorical missing values: most-frequent imputation.
+- Categorical encoding: OneHotEncoder.
+- Logistic Regression uses numerical scaling.
+- Tree-based models do not use numerical scaling.
+- Preprocessing is fitted on training data only.
+
+### Models Trained
+- Logistic Regression.
+- LightGBM.
+- XGBoost.
+- Model A: includes grade and interest rate.
+- Model B: excludes grade and interest rate.
+- Six model pipelines trained across both feature sets.
+
+### Initial Results
+- Best validation ROC-AUC: approximately 0.6781 (Model A XGBoost).
+- Model A Logistic Regression validation ROC-AUC: 0.6772.
+- Model A LightGBM validation ROC-AUC: 0.6746.
+- Tree models showed larger training-validation performance gaps than Logistic Regression.
+
+### Implementation
+- Created `src/train_pd_models.py`.
+- Saved trained models and initial comparison metrics under `models/pd_models/`.
+- Generated model artifacts are excluded from Git.
+
+### Day 5 Completion
+- Completed preprocessing and initial PD model training.
+- No test-set evaluation performed.
+
+# Day 6 — PD Model Evaluation and Calibration Assessment (2026-12-26)
+
+### Evaluation
+- Created `src/evaluate_pd_models.py`.
+- Evaluated all six trained pipelines on the validation cohort.
+- Calculated ROC-AUC, PR-AUC, log loss, Brier score, precision, recall, F1 and confusion matrix values.
+- Compared classification thresholds: 0.20, 0.30, 0.40, 0.50 and 0.60.
+- Generated 10-bin quantile calibration curves.
+
+### Key Findings
+- Model A Logistic Regression validation ROC-AUC: 0.6772.
+- Model A Logistic Regression PR-AUC: 0.2860.
+- Model A Logistic Regression Brier score: 0.1281.
+- Model A Logistic Regression log loss: 0.4158.
+- Model A XGBoost achieved validation ROC-AUC of approximately 0.6781.
+- Logistic Regression had the lowest validation log loss and Brier score among the evaluated models.
+- The default 0.50 threshold produced very low recall.
+- Lower thresholds improved recall but increased false positives.
+
+### Provisional Model Selection
+- Model A Logistic Regression selected as the provisional primary candidate.
+- Model A XGBoost retained as a challenger.
+- No operational classification threshold selected.
+- Calibration curves were assessed, but no calibration transformation was fitted.
+
+### Documentation and Outputs
+- Created `src/evaluate_pd_models.py`.
+- Created `docs/PD_MODEL_EVALUATION.md`.
+- Generated validation metrics, threshold comparisons and calibration curves under `models/pd_models/evaluation/`.
+
+### Important Limitations
+- The target represents historical Fully Paid versus Charged Off outcomes.
+- The resolved-loan cohort has selection bias.
+- The model does not produce a calibrated fixed-horizon 12-month PD.
+- The test cohort has not yet been used.
+- No IFRS 9 or Basel regulatory validation has been performed.
+
+### Day 6 Completion
+- Completed validation-based model comparison and calibration assessment.
+- Documented provisional model selection and limitations.
+
+# Day 7 — LGD and EAD Proxy Estimation (2026-12-26)
+
+### Data Investigation
+- Inspected recovery, repayment, settlement and outstanding-balance fields in the raw LendingClub dataset.
+- Analysed 268,559 Charged Off loans.
+- Found that `out_prncp` and `out_prncp_inv` were zero for all resolved loans in the investigated cohort.
+- Settlement information was available for only a subset of charged-off loans.
+- Settlement amounts were not added to recoveries because possible overlap could cause double counting.
+
+### EAD Proxy Methodology
+- Defined historical remaining-principal proxy:
+
+  `EAD_proxy = funded_amnt - total_rec_prncp`
+
+- Identified 268,537 records with positive EAD proxy.
+- Excluded 22 records with zero EAD proxy from LGD ratio calculations.
+- No negative EAD proxy records were found.
+
+### Net Recovery and LGD Proxy
+- Defined net recoveries:
+
+  `NetRecoveries = recoveries - collection_recovery_fee`
+
+- Defined bounded LGD proxy:
+
+  `LGD_proxy = max(0, min(1, 1 - NetRecoveries / EAD_proxy))`
+
+- 82 positive-EAD records had net recoveries greater than EAD proxy and were capped at zero LGD.
+- Four additional recovery-exceeds-EAD exceptions had zero EAD proxy and were excluded.
+
+### Results
+- Total charged-off records: 268,559.
+- Valid EAD proxy records: 268,537.
+- Total EAD proxy: $2,999,584,427.15.
+- Total loss proxy: $2,728,964,862.55.
+- Portfolio-weighted LGD proxy: 90.9781%.
+- Mean loan-level LGD proxy: 90.8634%.
+- Median loan-level LGD proxy: 91.5424%.
+
+### Validation
+- All 268,559 loan IDs were unique.
+- No duplicate IDs.
+- No missing LGD values among valid EAD records.
+- No LGD values below zero or above one.
+- Recalculated portfolio-weighted LGD matched the reported value.
+
+### Implementation and Documentation
+- Created `src/estimate_lgd_ead.py`.
+- Created `docs/LGD_EAD_METHODOLOGY.md`.
+- Generated loan-level estimates and summary outputs under `models/lgd_ead/`.
+- Generated model outputs remain excluded from Git.
+
+### Important Limitations
+- EAD is a historical proxy, not verified exposure at the exact default date.
+- Recovery cash-flow timing and discounting have not been established.
+- Settlement amounts are excluded due to possible overlap with recoveries.
+- The analysis is restricted to resolved charged-off loans.
+- The LGD proxy is not a forward-looking IFRS 9 or Basel regulatory LGD estimate.
+
+### Day 7 Completion
+- Completed the historical LGD/EAD proxy estimation pipeline.
+- Validated the saved loan-level results.
+- Documented methodology, findings and limitations.
+
+### Next Steps
+- Integrate PD, LGD and EAD into an indicative ECL calculation.
+- Investigate historical macroeconomic variables and scenario adjustments.
+- Keep all ECL outputs clearly labelled as educational estimates rather than regulatory-compliant figures.
